@@ -1,48 +1,40 @@
-// Shows whether the clinic is open right now, from the visitor's clock (Madrid hours).
-// Without JavaScript the hero keeps the static opening hours.
+// GUD Fisioterapia — mobile menu, header shadow and today's row in the opening hours.
 
-const OPENING_HOURS = {
-  1: [9, 20], 2: [9, 20], 3: [9, 20], 4: [9, 20], 5: [9, 18],
-};
+function setupMenu() {
+  const toggle = document.querySelector("[data-menu-toggle]");
+  const menu = document.querySelector("[data-menu]");
+  if (!toggle || !menu) return;
 
-function madridNow() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Madrid", weekday: "short", hour: "numeric", minute: "numeric", hour12: false,
-  }).formatToParts(new Date());
-  const get = (type) => parts.find((part) => part.type === type).value;
-  const weekdays = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { day: weekdays[get("weekday")], hour: Number(get("hour")) + Number(get("minute")) / 60 };
+  const setOpen = (open) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    menu.classList.toggle("is-open", open);
+  };
+
+  toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+  menu.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setOpen(false);
+  });
 }
 
-function describeStatus({ day, hour }) {
-  const today = OPENING_HOURS[day];
-  if (today && hour >= today[0] && hour < today[1]) {
-    return { open: true, text: `Abierto ahora, hasta las ${today[1]}:00` };
-  }
-  if (today && hour < today[0]) {
-    return { open: false, text: `Cerrado ahora, abre hoy a las ${today[0]}:00` };
-  }
-  for (let offset = 1; offset <= 7; offset += 1) {
-    const next = (day + offset) % 7;
-    if (OPENING_HOURS[next]) {
-      const label = offset === 1 ? "mañana" : ["el domingo", "el lunes", "el martes", "el miércoles", "el jueves", "el viernes", "el sábado"][next];
-      return { open: false, text: `Cerrado ahora, abre ${label} a las ${OPENING_HOURS[next][0]}:00` };
-    }
-  }
-  return null;
+function setupHeaderShadow() {
+  const header = document.querySelector("[data-header]");
+  if (!header) return;
+  const update = () => header.classList.toggle("is-scrolled", window.scrollY > 8);
+  update();
+  window.addEventListener("scroll", update, { passive: true });
 }
 
-function renderStatus() {
-  const tag = document.querySelector("[data-status-tag]");
-  if (!tag) return;
-  const now = madridNow();
-  const status = describeStatus(now);
-  if (status) {
-    tag.textContent = status.text;
-    tag.classList.add(status.open ? "tag--in" : "tag--out");
-  }
-  const todayRow = document.querySelector(`.hours tr[data-days*="${now.day}"]`);
-  if (todayRow) todayRow.classList.add("is-today");
+function highlightToday() {
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekday: "short" }).format(new Date());
+  const dayIndex = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[weekday];
+  document.querySelectorAll(".hours tr[data-days]").forEach((row) => {
+    if (row.dataset.days.split(",").map(Number).includes(dayIndex)) row.classList.add("is-today");
+  });
 }
 
-renderStatus();
+setupMenu();
+setupHeaderShadow();
+highlightToday();
